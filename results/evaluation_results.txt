@@ -1,0 +1,38 @@
+EVALUATION OF ASCON-128 FOR THE HOSPITAL SENSOR SCENARIO
+============================================================
+1) TAMPER DETECTION
+   Single-bit flips: 224 / 224 changed packets rejected
+   Random changes to ciphertext/tag: 10000 / 10000 rejected
+   Original (unchanged) packet accepted: True
+   Chance an attacker guesses a valid tag: 1 in 2^128
+
+2) SPEED (median of 5 runs, microseconds per message)
+   One heart-rate reading (6 bytes):
+     Ascon-128 (our pure Python) encrypt :     80.62 us
+     Ascon-128 (our pure Python) decrypt :     79.08 us
+     AES-128-GCM (library, C/OpenSSL)    :      0.57 us
+   Message size vs time:
+     bytes | Ascon (us) | AES-GCM (us) | Ascon throughput
+         8 |       96.5 |         0.56 |     81.0 KB/s
+        16 |      111.9 |         0.57 |    139.7 KB/s
+        32 |      143.7 |         0.61 |    217.5 KB/s
+        64 |      207.1 |         0.57 |    301.8 KB/s
+       128 |      333.5 |         0.58 |    374.8 KB/s
+       256 |      595.6 |         0.58 |    419.7 KB/s
+       512 |     1114.2 |         0.67 |    448.7 KB/s
+      1024 |     2131.9 |         0.71 |    469.1 KB/s
+
+3) MEMORY
+   Peak Python memory for one encryption : 892 bytes
+   Ascon-128 internal state              : 320 bits = 40 bytes (5 x 64-bit words)
+   Ascon key material kept in memory     : 16 bytes (no key schedule)
+   AES-128 expanded key schedule         : 176 bytes (11 round keys x 16 bytes)
+   Packet size: 28 bytes = 6 header + 6 data + 16 tag (nonce is not sent, it is rebuilt from the counter)
+
+4) LOAD ON THE SENSOR (1 reading per second)
+   Encryption time per hour  : 0.290 s  (0.0081% of the time)
+   Permutation rounds per reading: 12 (init) + 6 (AD) + 12 (final) = 30
+   Note: these times are for interpreted Python on a laptop. A real sensor runs
+   compiled C; published benchmarks (see report Part A) are used for that.
+
+Graphs saved: results/time_vs_size.png, results/time_per_reading.png
